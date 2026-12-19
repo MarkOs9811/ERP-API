@@ -75,21 +75,29 @@ class AlmacenController extends Controller
     public function importarMasivo(Request $request)
     {
         $request->validate([
-            'archivo_excel' => 'required|file|mimes:xlsx,csv,xls|max:10240',
+            'archivo_excel'         => 'required|file|mimes:xlsx,csv,xls|max:10240',
             'transferir_inventario' => 'nullable',
+            'actualizar_existentes' => 'nullable',
+            'modo_actualizacion'    => 'nullable|in:sumar,reemplazar',
         ]);
 
         try {
-            // Convertimos la entrada a booleano de forma limpia
             $transferirInventario = filter_var($request->input('transferir_inventario', false), FILTER_VALIDATE_BOOLEAN);
+            $actualizarExistentes = filter_var($request->input('actualizar_existentes', false), FILTER_VALIDATE_BOOLEAN);
+            $modoActualizacion    = $request->input('modo_actualizacion', 'sumar');
 
-            // Pasamos la variable por el constructor de la clase import
-            $import = new AlmacenImport($transferirInventario);
+            $import = new AlmacenImport(
+                $transferirInventario,
+                $actualizarExistentes,
+                $modoActualizacion,
+                auth()->id()
+            );
+
             Excel::import($import, $request->file('archivo_excel'));
 
             return response()->json([
-                'success' => true,
-                'message' => 'Proceso de importación finalizado.',
+                'success'    => true,
+                'message'    => 'Proceso de importación finalizado.',
                 'resultados' => $import->resultados
             ], 200);
         } catch (\Exception $e) {
@@ -99,6 +107,7 @@ class AlmacenController extends Controller
             ], 422);
         }
     }
+
     public function saveAlmacen(Request $request)
     {
         DB::beginTransaction();

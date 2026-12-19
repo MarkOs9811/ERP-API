@@ -33,34 +33,35 @@ class InventarioController extends Controller
         Log::info("DATOS inventario", $request->all());
 
         try {
-            // 2. Validar datos (incluyendo fecha de vencimiento y campos de farmacia)
+            $marcaNormalizada = trim($request->marca ?: 'N/A');
+
             $request->validate([
                 'nombre' => [
                     'required',
                     'string',
                     'max:100',
-                    $this->uniqueEmpresaSede('inventarios', 'nombre', $id),
+                    $this->uniqueProductoEmpresaSede('inventarios', [
+                        'presentacion' => trim($request->presentacion),
+                        'laboratorio'  => trim($request->laboratorio),
+                        'marca'        => $marcaNormalizada,
+                    ], $id),
                 ],
-                'marca' => [
-                    'nullable',
-                    'string',
-                    'max:100',
-                    $this->uniqueEmpresaSede('inventarios', 'marca', $id),
-                ],
+                'marca'              => 'nullable|string|max:100',
                 'descripcion'        => 'nullable|string|max:255',
                 'presentacion'       => 'required|string|max:100',
                 'laboratorio'        => 'required|string|max:100',
                 'lote'               => 'required|string|max:100',
                 'registro_sanitario' => 'required|string|max:100',
-                'fecha_vencimiento'  => 'required|date|after:today', // <--- Validación añadida
+                'fecha_vencimiento'  => 'required|date|after:today',
                 'precio'             => 'required|numeric|min:0',
-                'stock'              => 'required|integer|min:0', // El stock de inventario SÍ se actualiza aquí
+                'stock'              => 'required|integer|min:0',
                 'idCategoria'        => 'required|exists:categorias,id',
                 'idUnidad'           => 'required|exists:unidad_medidas,id',
                 'estado'             => 'required|in:0,1',
-                'foto'               => 'nullable|image|max:2048', // máx 2MB
+                'foto'               => 'nullable|image|max:2048',
             ], [
-                'fecha_vencimiento.after' => 'La fecha de vencimiento debe ser posterior a hoy'
+                'nombre.unique'           => 'Ya existe un producto con el mismo nombre, presentación, laboratorio y marca en esta sede.',
+                'fecha_vencimiento.after' => 'La fecha de vencimiento debe ser posterior a hoy',
             ]);
 
             DB::beginTransaction();

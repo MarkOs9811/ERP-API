@@ -17,4 +17,23 @@ trait EmpresaSedeValidation
             })
             ->ignore($ignoreId);
     }
+
+    /**
+     * Valida que no exista un producto idéntico (nombre + atributos)
+     * dentro de la misma empresa y sede.
+     */
+    public function uniqueProductoEmpresaSede(string $table, array $atributos = [], $ignoreId = null)
+    {
+        $user = Auth::user();
+        return Rule::unique($table, 'nombre')
+            ->where(function ($query) use ($user, $atributos) {
+                $query->where('idEmpresa', $user->idEmpresa)
+                    ->where('idSede', $user->idSede);
+
+                foreach ($atributos as $columna => $valor) {
+                    $query->where($columna, $valor);
+                }
+            })
+            ->ignore($ignoreId);
+    }
 }
