@@ -430,63 +430,110 @@ class ReportesController extends Controller
         }
     }
     public function generarReporteClasico(Request $request)
-    {
-        try {
-            // 1. Corregimos la validación (fechaFin debe ser mayor o igual a fechaInicio)
-            $request->validate([
-                'fechaInicio' => 'required|date',
-                'fechaFin' => 'required|date|after_or_equal:fechaInicio',
-                'tipo' => 'required|string'
-            ]);
-            $modelosPermitidos = [
-                'pedidosWebRegistros' => PedidosWebRegistro::class,
-                'almacen'             => Almacen::class,
-                'kardex'              => Kardex::class,
-                'inventario'          => Inventario::class,
-                'ventas'              => Venta::class,
-                'cajas'               => RegistrosCajas::class,
-                'compras'             => Compra::class,
-                'vacaciones'          => Vacacione::class,
-                'adelantoSueldo'      => AdelantoSueldo::class,
-                'asistencias'         => Asistencia::class,
-                'planilla'            => Empleado::class,
-            ];
+{
+    Log::info('--- INICIO generarReporteClasico ---', [
+        'payload' => $request->all(),
+    ]);
 
+    try {
+        // 1. Validación
+        $validated = $request->validate([
+            'fechaInicio' => 'required|date',
+            'fechaFin'    => 'required|date|after_or_equal:fechaInicio',
+            'tipo'        => 'required|string',
+        ]);
 
-            if (!array_key_exists($request->tipo, $modelosPermitidos)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Tipo de reporte no válido o no autorizado.'
-                ], 400);
-            }
+        Log::info('1. Validación OK', $validated);
 
-            $modeloClase = $modelosPermitidos[$request->tipo];
+        $modelosPermitidos = [
+            'pedidosWebRegistros' => PedidosWebRegistro::class,
+            'almacen'             => Almacen::class,
+            'kardex'              => Kardex::class,
+            'inventario'          => Inventario::class,
+            'ventas'              => Venta::class,
+            'cajas'               => RegistrosCajas::class,
+            'compras'             => Compra::class,
+            'vacaciones'          => Vacacione::class,
+            'adelantoSueldo'      => AdelantoSueldo::class,
+            'asistencias'         => Asistencia::class,
+            'planilla'            => Empleado::class,
+            'movimiento'            => Movimiento::class,
+        ];
 
-
-            $inicio = Carbon::parse($request->fechaInicio)->startOfDay();
-            $fin = Carbon::parse($request->fechaFin)->endOfDay();
-
-
-            $resultado = $modeloClase::whereBetween('created_at', [$inicio, $fin])->get();
-
-            // Verificamos si hay datos
-            if ($resultado->isEmpty()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'No hay registros en el rango de fechas seleccionado.'
-                ], 404);
-            }
-            $filename = 'reporte_' . $request->tipo . '_' . now()->format('Ymd_His') . '.xlsx';
-
-            return (new FastExcel($resultado))->download($filename);
-        } catch (\Exception $e) {
-            Log::error('Error al generar reporte: ' . $e->getMessage());
+        if (!array_key_exists($request->tipo, $modelosPermitidos)) {
+            Log::warning('2. Tipo de reporte no válido', ['tipo' => $request->tipo]);
             return response()->json([
                 'success' => false,
-                'message' => 'Error al generar el reporte: ' . $e->getMessage()
+                'message' => 'Tipo de reporte no válido o no autorizado.'
+            ], 400);
+        }
+
+        $modeloClase = $modelosPermitidos[$request->tipo];
+        Log::info('2. Modelo seleccionado', ['modelo' => $modeloClase]);
+
+        // Verificar que la clase exista antes de consultar
+        if (!class_exists($modeloClase)) {
+            Log::error('3. La clase del modelo NO existe o falta el use', ['modelo' => $modeloClase]);
+            return response()->json([
+                'success' => false,
+                'message' => "El modelo {$modeloClase} no existe."
             ], 500);
         }
+
+        // 3. Parseo de fechas
+        $inicio = Carbon::parse($request->fechaInicio)->startOfDay();
+        $fin    = Carbon::parse($request->fechaFin)->endOfDay();
+
+        Log::info('3. Rango de fechas procesado', [
+            'inicio' => $inicio->toDateTimeString(),
+            'fin'    => $fin->toDateTimeString(),
+        ]);
+
+        // 4. Consulta
+        $resultado = $modeloClase::whereBetween('created_at', [$inicio, $fin])->get();
+
+        Log::info('4. Consulta ejecutada', [
+            'cantidad_registros' => $resultado->count(),
+            'primer_registro'    => $resultado->first()?->toArray(),
+        ]);
+
+        if ($resultado->isEmpty()) {
+            Log::warning('5. Sin registros en el rango indicado');
+            return response()->json([
+                'success' => false,
+                'message' => 'No hay registros en el rango de fechas seleccionado.'
+            ], 404);
+        }
+
+        // 5. Generación del archivo
+        $filename = 'reporte_' . $request->tipo . '_' . now()->format('Ymd_His') . '.xlsx';
+        Log::info('5. Generando Excel con FastExcel', ['filename' => $filename]);
+
+        return (new FastExcel($resultado))->download($filename);
+
+    } catch (ValidationException $e) {
+        Log::warning('ERROR DE VALIDACIÓN en generarReporteClasico', [
+            'errors' => $e->errors(),
+        ]);
+        return response()->json([
+            'success' => false,
+            'message' => 'Error de validación.',
+            'errors'  => $e->errors(),
+        ], 422);
+
+    } catch (\Throwable $e) {
+        Log::error('ERROR CRÍTICO en generarReporteClasico', [
+            'message' => $e->getMessage(),
+            'file'    => $e->getFile(),
+            'line'    => $e->getLine(),
+            'trace'   => $e->getTraceAsString(),
+        ]);
+        return response()->json([
+            'success' => false,
+            'message' => 'Error al generar el reporte: ' . $e->getMessage()
+        ], 500);
     }
+}
     public function reporteVentasExcel(Request $request)
     {
         try {
