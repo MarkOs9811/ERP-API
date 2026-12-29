@@ -9,7 +9,11 @@ use Illuminate\Database\Eloquent\Model;
 class Bonificacione extends Model
 {
     use HasFactory;
-
+    protected $fillable = [
+        'idEmpresa', // Confirma que `empleado_bonificaciones` tenga esta columna; si no, quítala de aquí y del create()
+        'idEmpleado',
+        'idBonificaciones',
+    ];
     public function empleados()
     {
         return $this->belongsToMany(Empleado::class, 'empleado_bonificaciones', 'idBonificacion', 'idEmpleado');

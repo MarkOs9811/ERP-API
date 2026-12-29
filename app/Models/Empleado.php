@@ -12,6 +12,8 @@ class Empleado extends Model
 {
     use HasFactory;
     protected $fillable = [
+        'idEmpresa',
+        'idSede',
         'idPersona',
         'idArea',
         'idCargo',

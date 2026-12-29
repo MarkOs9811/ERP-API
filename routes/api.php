@@ -470,7 +470,7 @@ Route::middleware('auth:sanctum', 'throttle:500,1')->group(function () {
     // MODULO INCIDENCIAS Y EVENTOS
     Route::get('/eventos', [EventosController::class, 'getEventos']);
 
-    // ENDPOINT PARA TODOS LOS REPORTES DE MODULOS
+    // ENDPOINT PARA TODOS LOS REPORTES DE MODULOS      
     Route::post('/reportes/google-sheet', [ReportesController::class, 'generarReporteGoogleSheets']);
     Route::post('/reportes/clasico', [ReportesController::class, 'generarReporteClasico']);
 

@@ -15,7 +15,7 @@ class GoogleCalendarController extends Controller
     public function crearEvento(Request $request)
     {
         try {
-            Log::info('📆 [INICIO] Creación de evento', [
+            Log::info('[INICIO] Creación de evento', [
                 'usuario_id' => Auth::id(),
                 'datos_recibidos' => $request->all(),
             ]);
@@ -31,14 +31,14 @@ class GoogleCalendarController extends Controller
                 'attendees.*' => 'email'
             ]);
 
-            Log::info('✅ Validación correcta, creando servicio de GoogleCalendar');
+            Log::info(' Validación correcta, creando servicio de GoogleCalendar');
 
             // --- ¡ESTE ES EL ÚNICO CAMBIO EN ESTE ARCHIVO! ---
             // Ya no le pasamos el $user, usará el token central
             $calendar = new GoogleCalendarService();
             // ------------------------------------------------
 
-            Log::info('🔁 Enviando datos al API de Google Calendar...');
+            Log::info(' Enviando datos al API de Google Calendar...');
             $start = Carbon::parse($request->start)->toRfc3339String();
             $end = Carbon::parse($request->end)->toRfc3339String();
 
@@ -53,6 +53,7 @@ class GoogleCalendarController extends Controller
 
             // Esta lógica de Evento::create() no cambia
             Evento::create([
+                'idEmpresa'       => Auth::user()->idEmpresa,
                 'idUsuario' => $user->id, // <-- Por esto mantuvimos $user
                 'google_event_id' => $evento->getId(),
                 'summary' => $request->summary,
@@ -65,7 +66,7 @@ class GoogleCalendarController extends Controller
             ]);
 
 
-            Log::info('✅ Evento creado en Google Calendar', [
+            Log::info(' Evento creado en Google Calendar', [
                 'link' => $evento->htmlLink,
                 'id_evento' => $evento->getId(),
                 'status' => $evento->getStatus()
@@ -77,7 +78,7 @@ class GoogleCalendarController extends Controller
                 'htmlLink' => $evento->htmlLink
             ]);
         } catch (\Throwable $e) {
-            Log::error('❌ Error al crear evento en Google Calendar', [
+            Log::error(' Error al crear evento en Google Calendar', [
                 'success' => false,
                 'mensaje' => $e->getMessage(),
                 'trace' => $e->getTraceAsString()

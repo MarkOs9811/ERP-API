@@ -9,6 +9,8 @@ class Evento extends Model
 {
     use HasFactory;
     protected $fillable = [
+        'idEmpresa',
+        'idSede',
         'idUsuario',
         'google_event_id',
         'summary',

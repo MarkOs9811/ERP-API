@@ -10,6 +10,7 @@ class LibroDiario extends Model
     use HasFactory;
     protected $fillable = [
         'fecha',
+        'idEmpresa',
         'idUsuario',
         'estado',
     ];

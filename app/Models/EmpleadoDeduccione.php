@@ -10,8 +10,8 @@ class EmpleadoDeduccione extends Model
     use HasFactory;
 
     protected $fillable = [
+        'idEmpresa',
         'idEmpleado',
         'idDeduccion',
-        // Otros campos que puedan ser necesarios
     ];
 }

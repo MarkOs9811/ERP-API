@@ -12,6 +12,7 @@ class Persona extends Model
     protected $fillable = [
         'nombre',
         'idDistrito',
+        'idEmpresa',
         'apellidos',
         'fecha_nacimiento',
         'telefono',
@@ -23,7 +24,7 @@ class Persona extends Model
         'direccion',
         'idDistrito',
         'correo',
-
+        'estado',
     ];
 
     public function empleado()
