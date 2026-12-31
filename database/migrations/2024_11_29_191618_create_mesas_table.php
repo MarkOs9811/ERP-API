@@ -16,8 +16,14 @@ return new class extends Migration
             $table->integer('numero');
             $table->integer('piso');
             $table->integer('capacidad');
-            $table->char('estado')->default(1);
+            $table->integer('pos_x')->default(20);
+            $table->integer('pos_y')->default(20);
+            $table->integer('ancho')->default(220);
+            $table->integer('alto')->default(190);
+            $table->string('forma', 20)->default('rectangular');
+            $table->char('estado', 1)->default('1');
             $table->timestamps();
+           
         });
     }
 

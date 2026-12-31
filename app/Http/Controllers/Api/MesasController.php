@@ -8,6 +8,7 @@ use App\Traits\EmpresaSedeValidation;
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class MesasController extends Controller
@@ -115,5 +116,35 @@ class MesasController extends Controller
                 'message' => $e->getMessage()
             ], 500);
         }
+    }
+
+    public function guardarPlano(Request $request)
+    {
+        $data = $request->validate([
+            'mesas' => 'required|array',
+            'mesas.*.id' => 'required|exists:mesas,id',
+            'mesas.*.pos_x' => 'required|integer|min:0',
+            'mesas.*.pos_y' => 'required|integer|min:0',
+            'mesas.*.ancho' => 'required|integer|min:110|max:520',
+            'mesas.*.alto' => 'required|integer|min:100|max:520',
+            'mesas.*.forma' => 'required|in:rectangular,cuadrada,redonda',
+        ]);
+
+        DB::transaction(function () use ($data) {
+            foreach ($data['mesas'] as $item) {
+                Mesa::where('id', $item['id'])->update([
+                    'pos_x' => $item['pos_x'],
+                    'pos_y' => $item['pos_y'],
+                    'ancho' => $item['ancho'],
+                    'alto'  => $item['alto'],
+                    'forma' => $item['forma'],
+                ]);
+            }
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Plano de mesas guardado correctamente.',
+        ]);
     }
 }

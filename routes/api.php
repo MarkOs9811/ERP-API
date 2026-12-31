@@ -183,7 +183,7 @@ Route::middleware('auth:sanctum', 'throttle:500,1')->group(function () {
     Route::put('/mesas/{id}', [MesasController::class, 'updateMesa']);
     Route::post('/mesas', [MesasController::class, 'storeMesa']);
     Route::delete('/mesas/{id}', [MesasController::class, 'deleteMesas']);
-
+    Route::put('/mesas/plano', [MesasController::class, 'guardarPlano']);
 
 
     // =========================FIN RUTAS DE VENTAS====================================
